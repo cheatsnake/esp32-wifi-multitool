@@ -1,0 +1,35 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+// Special timeout value: wait until an event arrives, no matter how long.
+#define EVENT_WAIT_FOREVER 0xFFFFFFFFu
+
+// Every event that can travel through the bus has a type.
+typedef enum {
+    EVENT_BUTTON_PRESSED,
+    EVENT_BUTTON_RELEASED,
+} event_type_t;
+
+// An event: a type plus a small payload. The union keeps it compact and
+// makes adding new event kinds (wifi, bt, timers...) a matter of one field.
+typedef struct {
+    event_type_t type;
+    union {
+        struct {
+            int button_id; // 0-based index of the button
+        } button;
+    } data;
+} event_t;
+
+// Create the bus queue. Call once, before any module that posts events.
+void event_bus_init(void);
+
+// Post an event from a task (not from an ISR). Non-blocking.
+// Returns false if the queue is full (event dropped).
+bool event_bus_post(const event_t *ev);
+
+// Wait for an event (consumer side). timeout_ms: 0 = do not wait,
+// EVENT_WAIT_FOREVER = block until an event arrives.
+bool event_bus_wait(event_t *ev, uint32_t timeout_ms);
