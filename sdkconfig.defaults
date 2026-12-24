@@ -1,0 +1,2 @@
+# ESP32-C3 SuperMini has 4 MB flash
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
