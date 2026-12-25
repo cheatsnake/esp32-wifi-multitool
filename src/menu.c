@@ -2,12 +2,12 @@
 
 #include "display.h"
 
-// 64 px / 5 rows = 12 px per row; 5 * 12 = 60 px, 2 px margin top/bottom.
-#define ROW_HEIGHT 12
-#define TOP_MARGIN 2
+// Row geometry is shared with other text screens (see display.h).
+#define ROW_HEIGHT DISPLAY_ROW_HEIGHT
+#define TOP_MARGIN DISPLAY_TOP_MARGIN
 #define TEXT_INSET_X 4
-#define TEXT_INSET_Y 2
-#define SCREEN_WIDTH 128
+#define TEXT_INSET_Y DISPLAY_TEXT_INSET_Y
+#define SCREEN_WIDTH DISPLAY_WIDTH
 
 void menu_init(menu_t *m, const char **items, int count) {
     m->items = items;

@@ -10,6 +10,7 @@
 typedef enum {
     EVENT_BUTTON_PRESSED,
     EVENT_BUTTON_RELEASED,
+    EVENT_WIFI_SCAN_DONE,
 } event_type_t;
 
 // An event: a type plus a small payload. The union keeps it compact and
@@ -21,6 +22,9 @@ typedef struct {
             int button_id;    // 0-based index of the button
             const char *name; // human-readable name, e.g. "BTN1"
         } button;
+        struct {
+            int ap_count; // APs found by the scan; 0 = none, <0 = scan failed
+        } scan;
     } data;
 } event_t;
 

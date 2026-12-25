@@ -1,2 +1,5 @@
 # ESP32-C3 SuperMini has 4 MB flash
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+
+# WiFi station mode for the AP scanner
+CONFIG_ESP_WIFI_ENABLED=y
