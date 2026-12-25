@@ -6,6 +6,7 @@
 #include "menu.h"
 #include "ui_detail.h"
 #include "ui_internal.h"
+#include "ui_reboot.h"
 #include "ui_sysinfo.h"
 #include "ui_wifi_bands.h"
 #include "ui_wifi_scanner.h"
@@ -119,6 +120,9 @@ static app_state_t handle_main_menu_button(int button_id) {
         } else if (selected == 2) {
             ui_sysinfo_show();
             return APP_STATE_SYSINFO;
+        } else if (selected == 4) {
+            ui_reboot_show();
+            return APP_STATE_REBOOT;
         }
         break;
     }
@@ -141,6 +145,8 @@ static app_state_t dispatch_button(app_state_t s, int button_id) {
         return ui_wifi_bands_handle_button(button_id);
     case APP_STATE_SYSINFO:
         return ui_sysinfo_handle_button(button_id);
+    case APP_STATE_REBOOT:
+        return ui_reboot_handle_button(button_id);
     case APP_STATE_DETAIL:
         return ui_detail_handle_button(button_id);
     case APP_STATE_SCANNING:
