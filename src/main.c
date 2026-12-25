@@ -1,7 +1,7 @@
 #include "buttons.h"
 #include "display.h"
 #include "event_bus.h"
-#include "ui.h"
+#include "ui/ui.h"
 #include "wifi_scanner.h"
 
 void app_main(void) {
