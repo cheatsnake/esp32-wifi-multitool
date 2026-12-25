@@ -1,5 +1,6 @@
 #include "buttons.h"
 
+#include "board.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
 #include "event_bus.h"
@@ -18,12 +19,6 @@ typedef struct {
     int button_id;
 } button_event_t;
 
-// Hardware wiring: buttons to these GPIOs, wired to GND, internal pull-ups.
-#define BTN1 GPIO_NUM_6
-#define BTN2 GPIO_NUM_7
-#define BTN3 GPIO_NUM_10
-#define BTN4 GPIO_NUM_20
-
 // Table-driven buttons: one entry per button, no copy-pasted code blocks.
 typedef struct {
     gpio_num_t pin;
@@ -32,13 +27,15 @@ typedef struct {
 } button_t;
 
 static button_t buttons[] = {
-    { BTN1, "BTN1", false },
-    { BTN2, "BTN2", false },
-    { BTN3, "BTN3", false },
-    { BTN4, "BTN4", false },
+    { BOARD_BTN1_GPIO, "BTN1", false },
+    { BOARD_BTN2_GPIO, "BTN2", false },
+    { BOARD_BTN3_GPIO, "BTN3", false },
+    { BOARD_BTN4_GPIO, "BTN4", false },
 };
 _Static_assert(sizeof(buttons) / sizeof(buttons[0]) == BUTTON_ID_4 + 1,
                "buttons table must match button_id_t");
+_Static_assert(sizeof(buttons) / sizeof(buttons[0]) == BOARD_BTN_COUNT,
+               "buttons table must match board wiring");
 #define BTN_COUNT (sizeof(buttons) / sizeof(buttons[0]))
 
 // ISR: the only job is to report "some button had an edge" into the queue.
@@ -83,8 +80,13 @@ static void button_task(void *arg) {
 
 void buttons_init(void) {
     // Inputs with internal pull-ups, interrupt on both edges (press and release).
+    // Mask built from the table so pins are listed only once (in board.h).
+    uint64_t pin_mask = 0;
+    for (size_t i = 0; i < BTN_COUNT; i++) {
+        pin_mask |= 1ULL << buttons[i].pin;
+    }
     gpio_config_t cfg = {
-        .pin_bit_mask = (1ULL << BTN1) | (1ULL << BTN2) | (1ULL << BTN3) | (1ULL << BTN4),
+        .pin_bit_mask = pin_mask,
         .mode = GPIO_MODE_INPUT,
         .pull_up_en = GPIO_PULLUP_ENABLE,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
@@ -100,12 +102,7 @@ void buttons_init(void) {
         return;
     }
 
-    // The ISR service is global: ESP_ERR_INVALID_STATE means someone already
-    // installed it, which is fine to ignore.
-    esp_err_t err = gpio_install_isr_service(0);
-    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-        ESP_ERROR_CHECK(err);
-    }
+    // board_init() installed the global GPIO ISR service before us.
 
     for (size_t i = 0; i < BTN_COUNT; i++) {
         ESP_ERROR_CHECK(gpio_isr_handler_add(buttons[i].pin, button_isr_handler, &buttons[i]));

@@ -1,3 +1,4 @@
+#include "board.h"
 #include "buttons.h"
 #include "display.h"
 #include "event_bus.h"
@@ -11,6 +12,7 @@
 
 void app_main(void) {
     event_bus_init();
+    board_init();
     buttons_init();
     display_init();
     settings_init();

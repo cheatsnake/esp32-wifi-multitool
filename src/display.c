@@ -1,20 +1,17 @@
 #include "display.h"
 
+#include "board.h"
 #include "driver/i2c_master.h"
 #include "ssd1306.h"
-
-#define I2C_MASTER_SDA_IO 3 // OLED SDA
-#define I2C_MASTER_SCL_IO 4 // OLED SCL
-#define OLED_I2C_ADDR     0x3C
 
 static ssd1306_handle_t display_inst;
 
 void display_init(void) {
     // I2C master bus on the OLED pins
     i2c_master_bus_config_t bus_cfg = {
-        .i2c_port = I2C_NUM_0,
-        .sda_io_num = I2C_MASTER_SDA_IO,
-        .scl_io_num = I2C_MASTER_SCL_IO,
+        .i2c_port = BOARD_I2C_NUM,
+        .sda_io_num = BOARD_I2C_SDA,
+        .scl_io_num = BOARD_I2C_SCL,
         .clk_source = I2C_CLK_SRC_DEFAULT,
         .glitch_ignore_cnt = 7,
         .flags.enable_internal_pullup = true,
@@ -28,8 +25,8 @@ void display_init(void) {
         .width = 128,
         .height = 64,
         .iface.i2c = {
-            .port = I2C_NUM_0,
-            .addr = OLED_I2C_ADDR,
+            .port = BOARD_I2C_NUM,
+            .addr = BOARD_OLED_ADDR,
             .rst_gpio = GPIO_NUM_NC,
         },
     };
