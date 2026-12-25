@@ -16,6 +16,7 @@ typedef enum {
     APP_STATE_BANDS,   // channel load analyzer menu
     APP_STATE_SYSINFO, // device / firmware / uptime info page
     APP_STATE_REBOOT,  // reboot confirmation prompt
+    APP_STATE_SETTINGS, // persistent settings menu
     APP_STATE_DETAIL,  // missing details, also reused for one-off messages
 } app_state_t;
 

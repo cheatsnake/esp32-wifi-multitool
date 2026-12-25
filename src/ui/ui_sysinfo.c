@@ -166,7 +166,8 @@ void ui_sysinfo_show(void) {
 }
 
 void ui_sysinfo_redraw(void) {
-    // The detail page draws itself on entry; nothing returns to this state.
+    // The info lines live on the shared detail page; redraw it in place.
+    ui_detail_redraw();
 }
 
 app_state_t ui_sysinfo_handle_button(int button_id) {

@@ -3,10 +3,13 @@
 #include "buttons.h"
 #include "display.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "menu.h"
+#include "settings.h"
 #include "ui_detail.h"
 #include "ui_internal.h"
 #include "ui_reboot.h"
+#include "ui_settings.h"
 #include "ui_sysinfo.h"
 #include "ui_wifi_bands.h"
 #include "ui_wifi_scanner.h"
@@ -27,18 +30,26 @@ static menu_t main_menu;
 static app_state_t state = APP_STATE_MAIN_MENU;
 static scan_target_t scan_target = SCAN_TARGET_RESULTS;
 
+// Screen blanking: time of the last user event (press or release) and whether
+// the panel is currently blanked by the inactivity timeout.
+static int64_t last_activity_us;
+static bool screen_blanked;
+
 static void draw_scanning(void) {
     display_clear();
     display_draw_string(4, 26, "Scanning WiFi...");
     display_present();
 }
 
-// Redraw the screen for `s` when a state change returns to it. Screens that
-// draw themselves on entry (scanning, sysinfo, detail) are no-ops here.
+// Redraw whichever screen is active, from its current state (preserves
+// selection/scroll). Used on state changes and to wake from screen blanking.
 static void redraw_state(app_state_t s) {
     switch (s) {
     case APP_STATE_MAIN_MENU:
         menu_draw(&main_menu);
+        break;
+    case APP_STATE_SCANNING:
+        draw_scanning();
         break;
     case APP_STATE_RESULTS:
         ui_wifi_scanner_redraw();
@@ -46,7 +57,18 @@ static void redraw_state(app_state_t s) {
     case APP_STATE_BANDS:
         ui_wifi_bands_redraw();
         break;
+    case APP_STATE_SYSINFO:
+        ui_sysinfo_redraw();
+        break;
+    case APP_STATE_REBOOT:
+        ui_reboot_redraw();
+        break;
+    case APP_STATE_SETTINGS:
+        ui_settings_redraw();
+        break;
+    case APP_STATE_DETAIL:
     default:
+        ui_detail_redraw();
         break;
     }
 }
@@ -120,6 +142,9 @@ static app_state_t handle_main_menu_button(int button_id) {
         } else if (selected == 2) {
             ui_sysinfo_show();
             return APP_STATE_SYSINFO;
+        } else if (selected == 3) {
+            ui_settings_show();
+            return APP_STATE_SETTINGS;
         } else if (selected == 4) {
             ui_reboot_show();
             return APP_STATE_REBOOT;
@@ -147,6 +172,8 @@ static app_state_t dispatch_button(app_state_t s, int button_id) {
         return ui_sysinfo_handle_button(button_id);
     case APP_STATE_REBOOT:
         return ui_reboot_handle_button(button_id);
+    case APP_STATE_SETTINGS:
+        return ui_settings_handle_button(button_id);
     case APP_STATE_DETAIL:
         return ui_detail_handle_button(button_id);
     case APP_STATE_SCANNING:
@@ -168,19 +195,50 @@ void ui_init(void) {
     menu_init(&main_menu, main_items, sizeof(main_items) / sizeof(main_items[0]));
     ui_wifi_bands_init();
 
+    last_activity_us = esp_timer_get_time();
+    screen_blanked = false;
     state = APP_STATE_MAIN_MENU;
     menu_draw(&main_menu);
 }
 
 void ui_handle_event(const event_t *ev) {
+    // Any event keeps the screen awake; scan completion also wakes a blanked
+    // screen because the result screen draws itself.
+    last_activity_us = esp_timer_get_time();
+
     switch (ev->type) {
     case EVENT_WIFI_SCAN_DONE:
+        screen_blanked = false;
         handle_scan_done(ev->data.scan.ap_count);
         break;
     case EVENT_BUTTON_PRESSED:
+        if (screen_blanked) {
+            // The press that wakes the screen is consumed.
+            screen_blanked = false;
+            redraw_state(state);
+            break;
+        }
         handle_button(ev->data.button.button_id);
         break;
     default:
         break;
     }
+}
+
+void ui_tick(void) {
+    if (screen_blanked) {
+        return;
+    }
+    uint32_t timeout_ms = settings_timeout_ms(settings_get()->timeout);
+    int64_t idle_us = esp_timer_get_time() - last_activity_us;
+    if (idle_us < (int64_t)timeout_ms * 1000) {
+        return;
+    }
+
+    // Blank the panel pixels (the driver has no display-off command) so a
+    // static menu does not burn into the OLED.
+    screen_blanked = true;
+    ESP_LOGI(TAG, "screen timeout, blanking");
+    display_clear();
+    display_present();
 }

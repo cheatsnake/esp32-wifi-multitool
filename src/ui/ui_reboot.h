@@ -8,7 +8,7 @@
 // Enter the screen fresh, drawing the confirmation prompt.
 void ui_reboot_show(void);
 
-// Redraw the screen (no-op: the page draws itself on entry).
+// Redraw the confirmation prompt (e.g. to wake a blanked screen).
 void ui_reboot_redraw(void);
 
 // Handle a button press. Returns the state to switch to. Confirm does not

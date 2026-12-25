@@ -72,6 +72,10 @@ void ui_detail_show_message(const char *line1, const char *line2,
     ui_detail_show(lines, NULL, count, return_state);
 }
 
+void ui_detail_redraw(void) {
+    draw_detail();
+}
+
 static bool detail_scroll(int delta) {
     int max_top = detail_line_count > DETAIL_VISIBLE_ROWS
                       ? detail_line_count - DETAIL_VISIBLE_ROWS

@@ -19,7 +19,7 @@ void ui_reboot_show(void) {
 }
 
 void ui_reboot_redraw(void) {
-    // Draws itself on entry; nothing returns to this state.
+    draw_confirm();
 }
 
 app_state_t ui_reboot_handle_button(int button_id) {

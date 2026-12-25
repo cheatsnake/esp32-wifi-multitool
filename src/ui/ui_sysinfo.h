@@ -8,7 +8,7 @@
 // Enter the screen fresh, filling the page with the current system info.
 void ui_sysinfo_show(void);
 
-// Redraw the current page (no-op: the detail page draws itself on entry).
+// Redraw the current page in place.
 void ui_sysinfo_redraw(void);
 
 // Handle a button press. Returns the state to switch to.

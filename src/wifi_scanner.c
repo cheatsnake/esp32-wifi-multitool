@@ -12,7 +12,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
-#include "nvs_flash.h"
+#include "settings.h"
 
 static const char *TAG = "wifi_scanner";
 
@@ -124,11 +124,40 @@ static void add_line(char (*lines)[WIFI_SCANNER_LINE_LEN], int *count, int max_l
     (*count)++;
 }
 
+// Order for the stored records; only 20 entries, so an insertion sort is fine.
+static int compare_records(const wifi_ap_record_t *a, const wifi_ap_record_t *b,
+                           settings_sort_t sort) {
+    switch (sort) {
+    case SETTINGS_SORT_CHANNEL:
+        return (int)a->primary - (int)b->primary;
+    case SETTINGS_SORT_NAME:
+        return strcmp(ssid_or_hidden(a), ssid_or_hidden(b));
+    case SETTINGS_SORT_RSSI:
+    default:
+        // Strongest first: a weaker than b sorts after b.
+        return (int)b->rssi - (int)a->rssi;
+    }
+}
+
+static void sort_records(uint16_t count) {
+    settings_sort_t sort = settings_get()->sort;
+    for (uint16_t i = 1; i < count; i++) {
+        wifi_ap_record_t key = records[i];
+        int j = (int)i - 1;
+        while (j >= 0 && compare_records(&records[j], &key, sort) > 0) {
+            records[j + 1] = records[j];
+            j--;
+        }
+        records[j + 1] = key;
+    }
+}
+
 // Copy scan results into module storage and build the menu labels.
 static void store_records(uint16_t count) {
     if (count > WIFI_SCANNER_MAX_APS) {
         count = WIFI_SCANNER_MAX_APS;
     }
+    sort_records(count);
     record_count = count;
     for (int i = 0; i < count; i++) {
         // 18 chars keep the label clear of the signal-strength icon on the right.
@@ -148,10 +177,16 @@ static void scan_task(void *arg) {
             continue;
         }
 
-        // show_hidden: also report APs that suppress their SSID.
+        // Scan parameters come from the user settings at scan time.
+        const settings_t *s = settings_get();
         wifi_scan_config_t cfg = {
-            .show_hidden = true,
+            .show_hidden = s->show_hidden,
         };
+        if (s->scan_mode == SETTINGS_SCAN_THOROUGH) {
+            // Longer dwell per channel so weak APs are not missed.
+            cfg.scan_time.active.min = 120;
+            cfg.scan_time.active.max = 150;
+        }
         esp_err_t err = esp_wifi_scan_start(&cfg, true);
 
         int found = -1;
@@ -183,13 +218,7 @@ static void scan_task(void *arg) {
 }
 
 void wifi_scanner_init(void) {
-    esp_err_t err = nvs_flash_init();
-    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        ESP_ERROR_CHECK(nvs_flash_erase());
-        err = nvs_flash_init();
-    }
-    ESP_ERROR_CHECK(err);
-
+    // NVS is initialized by settings_init() earlier in the boot order.
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
 
@@ -199,6 +228,7 @@ void wifi_scanner_init(void) {
     ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     ESP_ERROR_CHECK(esp_wifi_start());
+    wifi_scanner_apply_region();
 
     scan_request = xSemaphoreCreateBinary();
     if (scan_request == NULL) {
@@ -208,6 +238,16 @@ void wifi_scanner_init(void) {
     if (xTaskCreate(scan_task, "wifi_scan", 4096, NULL, 4, &scan_task_handle) != pdPASS) {
         ESP_LOGE(TAG, "scan task create failed");
         scan_task_handle = NULL;
+    }
+}
+
+void wifi_scanner_apply_region(void) {
+    // Callable any time after esp_wifi_start(); re-applied when the setting
+    // changes. AUTO maps to "01" (world-safe channels 1-11).
+    const char *code = settings_region_code(settings_get()->region);
+    esp_err_t err = esp_wifi_set_country_code(code, false);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "set country %s failed: %s", code, esp_err_to_name(err));
     }
 }
 

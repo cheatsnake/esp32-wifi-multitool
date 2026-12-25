@@ -13,9 +13,13 @@
 // Maximum number of detail lines produced for one AP.
 #define WIFI_SCANNER_MAX_LINES 16
 
-// Initialize NVS, netif, WiFi in station mode (not connected) and start the
-// scan task. Requires event_bus_init() to have been called first.
+// Initialize netif, WiFi in station mode (not connected) and start the
+// scan task. Requires event_bus_init() and settings_init() first.
 void wifi_scanner_init(void);
+
+// Push the region setting to the WiFi driver (called after wifi start and
+// whenever the region setting changes).
+void wifi_scanner_apply_region(void);
 
 // Ask the scan task to scan for APs. Non-blocking; returns false if a scan is
 // already in progress. Completion is posted as EVENT_WIFI_SCAN_DONE.
