@@ -1,4 +1,4 @@
-# AGENTS.md — c3-wifi-bt
+# AGENTS.md — esp32-wifi-multitool
 
 ESP32-C3 SuperMini firmware (C, vanilla ESP-IDF 6.0.1 via PlatformIO). An OLED menu driven by four buttons; the "WiFi scanner" entry lists nearby APs (scan runs in its own task, results arrive via `EVENT_WIFI_SCAN_DONE`).
 

@@ -112,7 +112,7 @@ static void draw_load_bar(const menu_t *m, int index, int y) {
 }
 
 void ui_wifi_bands_init(void) {
-    bands_items[0] = "Rescan";
+    bands_items[0] = " Rescan";
     for (int i = 0; i < BAND_COUNT; i++) {
         snprintf(band_labels[i], sizeof(band_labels[i]), "Ch %d", BAND_MIN_CHANNEL + i);
         bands_items[i + 1] = band_labels[i];

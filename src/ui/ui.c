@@ -6,6 +6,7 @@
 #include "menu.h"
 #include "ui_detail.h"
 #include "ui_internal.h"
+#include "ui_sysinfo.h"
 #include "ui_wifi_bands.h"
 #include "ui_wifi_scanner.h"
 #include "wifi_scanner.h"
@@ -32,7 +33,7 @@ static void draw_scanning(void) {
 }
 
 // Redraw the screen for `s` when a state change returns to it. Screens that
-// draw themselves on entry (scanning, detail) are no-ops here.
+// draw themselves on entry (scanning, sysinfo, detail) are no-ops here.
 static void redraw_state(app_state_t s) {
     switch (s) {
     case APP_STATE_MAIN_MENU:
@@ -115,6 +116,9 @@ static app_state_t handle_main_menu_button(int button_id) {
             if (ui_begin_scan(SCAN_TARGET_BANDS)) {
                 return APP_STATE_SCANNING;
             }
+        } else if (selected == 2) {
+            ui_sysinfo_show();
+            return APP_STATE_SYSINFO;
         }
         break;
     }
@@ -135,6 +139,8 @@ static app_state_t dispatch_button(app_state_t s, int button_id) {
         return ui_wifi_scanner_handle_button(button_id);
     case APP_STATE_BANDS:
         return ui_wifi_bands_handle_button(button_id);
+    case APP_STATE_SYSINFO:
+        return ui_sysinfo_handle_button(button_id);
     case APP_STATE_DETAIL:
         return ui_detail_handle_button(button_id);
     case APP_STATE_SCANNING:

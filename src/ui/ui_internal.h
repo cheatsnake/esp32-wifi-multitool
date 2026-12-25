@@ -13,8 +13,9 @@ typedef enum {
     APP_STATE_MAIN_MENU,
     APP_STATE_SCANNING,
     APP_STATE_RESULTS,
-    APP_STATE_BANDS,  // channel load analyzer menu
-    APP_STATE_DETAIL, // missing details, also reused for one-off message pages
+    APP_STATE_BANDS,   // channel load analyzer menu
+    APP_STATE_SYSINFO, // device / firmware / uptime info page
+    APP_STATE_DETAIL,  // missing details, also reused for one-off messages
 } app_state_t;
 
 // What to show once the running scan completes.
