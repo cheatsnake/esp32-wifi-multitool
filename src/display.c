@@ -1,3 +1,5 @@
+#include "display.h"
+
 #include "driver/i2c_master.h"
 #include "ssd1306.h"
 
@@ -36,8 +38,18 @@ void display_init(void) {
     ESP_ERROR_CHECK(ssd1306_clear(display_inst));
 }
 
-void display_draw_text(const char *value) {
+void display_clear(void) {
     ESP_ERROR_CHECK(ssd1306_clear(display_inst));
-    ESP_ERROR_CHECK(ssd1306_draw_text_scaled(display_inst, 1, 1, value, true, 2));
+}
+
+void display_draw_string(int x, int y, const char *text) {
+    ESP_ERROR_CHECK(ssd1306_draw_text(display_inst, x, y, text, true));
+}
+
+void display_draw_rect(int x, int y, int w, int h) {
+    ESP_ERROR_CHECK(ssd1306_draw_rect(display_inst, x, y, w, h, false));
+}
+
+void display_present(void) {
     ESP_ERROR_CHECK(ssd1306_display(display_inst));
 }
