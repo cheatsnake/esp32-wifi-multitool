@@ -1,6 +1,6 @@
 # AGENTS.md — c3-wifi-bt
 
-ESP32-C3 SuperMini firmware (C, vanilla ESP-IDF 6.0.1 via PlatformIO). An OLED menu driven by four buttons; the "WiFi scanner" entry lists nearby APs (scan runs in its own task, results arrive via `EVENT_WIFI_SCAN_DONE`). No Bluetooth code yet.
+ESP32-C3 SuperMini firmware (C, vanilla ESP-IDF 6.0.1 via PlatformIO). An OLED menu driven by four buttons; the "WiFi scanner" entry lists nearby APs (scan runs in its own task, results arrive via `EVENT_WIFI_SCAN_DONE`).
 
 ## Build and flash
 
@@ -15,7 +15,7 @@ ESP32-C3 SuperMini firmware (C, vanilla ESP-IDF 6.0.1 via PlatformIO). An OLED m
 
 - All code lives flat in `src/` (no `main/` or `components/`). `src/CMakeLists.txt` lists sources explicitly — add every new `.c` file to `SRCS`.
 - Boot order in `app_main` matters: `event_bus_init()` -> `buttons_init()` -> `display_init()` -> `wifi_scanner_init()` -> `ui_init()` (buttons and the scanner post to the bus; event bus must exist first).
-- `main.c` only boots the modules and pumps the event bus into `ui_handle_event()`. `ui.c` owns all screens and the app state machine (main menu -> scanning -> AP list -> AP detail).
+- `main.c` only boots the modules and pumps the event bus into `ui_handle_event()`. `ui.c` owns all screens and the app state machine (main menu -> scanning -> AP list -> AP detail, plus the WiFi bands analyzer: per-channel load menu -> channel AP list).
 - Event bus (`event_bus.c`) is a bounded 16-entry FreeRTOS queue; `event_bus_post()` never blocks and drops events when full. ISRs must use `event_bus_post_from_isr()` (IRAM-safe), tasks use `event_bus_post()`.
 - Buttons: table-driven in `buttons.c`; GPIO6/7/10/20 to GND with internal pull-ups, active-low, ISR enqueues edge -> task debounces 10 ms -> posts press/release event. Adding/removing a button requires updating `button_id_t` and the table; a `_Static_assert` enforces this.
 - Display: SSD1306 128x64 over I2C (`driver/i2c_master.h`) on SDA GPIO3 / SCL GPIO4, address 0x3C, no reset pin. Drawing calls write the framebuffer only; call `display_present()` to flush. `display_clear()` also does not flush.
