@@ -50,6 +50,10 @@ void display_draw_rect(int x, int y, int w, int h) {
     ESP_ERROR_CHECK(ssd1306_draw_rect(display_inst, x, y, w, h, false));
 }
 
+void display_fill_rect(int x, int y, int w, int h) {
+    ESP_ERROR_CHECK(ssd1306_draw_rect(display_inst, x, y, w, h, true));
+}
+
 void display_present(void) {
     ESP_ERROR_CHECK(ssd1306_display(display_inst));
 }

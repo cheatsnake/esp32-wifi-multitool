@@ -18,6 +18,15 @@ static const char *TAG = "ui";
 #define DETAIL_TEXT_INSET_X 2
 #define DETAIL_TEXT_INSET_Y DISPLAY_TEXT_INSET_Y
 
+// Signal-strength icon in the results list: 3 bars at the right edge.
+#define SIGNAL_ICON_X 116
+#define SIGNAL_ICON_BAR_W 3
+#define SIGNAL_ICON_BAR_GAP 1
+#define SIGNAL_ICON_BARS 3
+#define SIGNAL_ICON_BOTTOM_OFFSET 10 // inclusive bottom row, inside the 12 px row
+#define SIGNAL_ICON_BAR_H0 4
+#define SIGNAL_ICON_BAR_STEP 3
+
 typedef enum {
     APP_STATE_MAIN_MENU,
     APP_STATE_SCANNING,
@@ -26,11 +35,11 @@ typedef enum {
 } app_state_t;
 
 static const char *main_items[] = {
-    "1 WiFi scanner",
-    "2 BT scanner",
-    "3 System info",
-    "4 Settings",
-    "5 Reboot",
+    "WiFi scanner",
+    "WiFi bands analyzer",
+    "System info",
+    "Settings",
+    "Reboot",
 };
 
 static menu_t main_menu;
@@ -82,6 +91,41 @@ static void show_message(const char *line1, const char *line2, app_state_t retur
     draw_detail();
 }
 
+// 3 bars >= -55 dBm, 2 bars >= -70 dBm, 1 bar below.
+static int rssi_to_bars(int rssi) {
+    if (rssi >= -55) {
+        return 3;
+    }
+    if (rssi >= -70) {
+        return 2;
+    }
+    return 1;
+}
+
+// Per-row icon for the results menu: signal bars, none for the "Rescan" row.
+static void draw_signal_icon(const menu_t *m, int index, int y) {
+    (void)m;
+    if (index == 0) {
+        return;
+    }
+    const wifi_ap_record_t *r = wifi_scanner_record(index - 1);
+    if (r == NULL) {
+        return;
+    }
+
+    int bars = rssi_to_bars((int)r->rssi);
+    int bottom = y + SIGNAL_ICON_BOTTOM_OFFSET;
+    for (int i = 0; i < SIGNAL_ICON_BARS; i++) {
+        int h = SIGNAL_ICON_BAR_H0 + i * SIGNAL_ICON_BAR_STEP;
+        int x = SIGNAL_ICON_X + i * (SIGNAL_ICON_BAR_W + SIGNAL_ICON_BAR_GAP);
+        int top = bottom + 1 - h;
+        display_draw_rect(x, top, SIGNAL_ICON_BAR_W, h);
+        if (i < bars) {
+            display_fill_rect(x, top, SIGNAL_ICON_BAR_W, h);
+        }
+    }
+}
+
 static void show_results(void) {
     int count = wifi_scanner_count();
     const char *const *labels = wifi_scanner_labels();
@@ -92,6 +136,7 @@ static void show_results(void) {
     }
 
     menu_init(&results_menu, results_items, count + 1);
+    menu_set_row_icon(&results_menu, draw_signal_icon);
     state = APP_STATE_RESULTS;
     menu_draw(&results_menu);
 }

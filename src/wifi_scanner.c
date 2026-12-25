@@ -131,7 +131,8 @@ static void store_records(uint16_t count) {
     }
     record_count = count;
     for (int i = 0; i < count; i++) {
-        snprintf(labels[i], sizeof(labels[i]), "%s", ssid_or_hidden(&records[i]));
+        // 18 chars keep the label clear of the signal-strength icon on the right.
+        snprintf(labels[i], sizeof(labels[i]), "%.18s", ssid_or_hidden(&records[i]));
         label_ptrs[i] = labels[i];
     }
     for (int i = count; i < WIFI_SCANNER_MAX_APS; i++) {

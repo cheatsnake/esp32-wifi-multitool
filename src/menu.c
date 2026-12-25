@@ -14,6 +14,11 @@ void menu_init(menu_t *m, const char **items, int count) {
     m->count = count;
     m->selected = 0;
     m->top = 0;
+    m->row_icon = NULL;
+}
+
+void menu_set_row_icon(menu_t *m, menu_row_icon_t icon) {
+    m->row_icon = icon;
 }
 
 static void menu_clamp_window(menu_t *m) {
@@ -63,6 +68,10 @@ void menu_draw(const menu_t *m) {
         }
 
         display_draw_string(TEXT_INSET_X, y + TEXT_INSET_Y, m->items[index]);
+
+        if (m->row_icon != NULL) {
+            m->row_icon(m, index, y);
+        }
     }
 
     display_present();

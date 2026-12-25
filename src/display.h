@@ -17,5 +17,8 @@ void display_draw_string(int x, int y, const char *text);
 // Draw a rectangle outline.
 void display_draw_rect(int x, int y, int w, int h);
 
+// Draw a filled rectangle.
+void display_fill_rect(int x, int y, int w, int h);
+
 // Flush the framebuffer to the display.
 void display_present(void);
