@@ -6,3 +6,6 @@
 managed_components
 dependencies.lock
 sdkconfig
+sim
+sim/wifi-sim
+shot_*.png
