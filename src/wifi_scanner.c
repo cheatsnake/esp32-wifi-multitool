@@ -7,6 +7,7 @@
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
+#include "esp_timer.h"
 #include "esp_wifi.h"
 #include "event_bus.h"
 #include "freertos/FreeRTOS.h"
@@ -26,6 +27,12 @@ static int record_count;
 static SemaphoreHandle_t scan_request;
 static TaskHandle_t scan_task_handle;
 static volatile bool scan_busy;
+
+// Single-AP monitor state, written before the semaphore is given.
+static volatile bool monitor_pending; // semaphore carry: run the monitor loop
+static volatile bool monitor_run;     // cleared by stop; loop exits between passes
+static uint8_t monitor_bssid[6];
+static uint8_t monitor_channel;
 
 static const char *auth_mode_name(wifi_auth_mode_t mode) {
     switch (mode) {
@@ -169,11 +176,89 @@ static void store_records(uint16_t count) {
     }
 }
 
+// One monitor pass: scan only the target channel filtered by BSSID, then
+// post the target's RSSI (or a not-found marker).
+#define MONITOR_PASS_MIN_MS 100
+#define MONITOR_PASS_MAX_MS 120
+#define MONITOR_PERIOD_MS   1000 // target period between posted samples
+
+static void post_rssi_sample(int rssi, bool found) {
+    event_t ev = {
+        .type = EVENT_WIFI_RSSI_SAMPLE,
+        .data.rssi_sample = { .rssi = rssi, .found = found },
+    };
+    event_bus_post(&ev);
+}
+
+static void monitor_pass(void) {
+    // wifi_scan_config_t.bssid is a POINTER to a filter MAC (NULL = no
+    // filter); it must point at valid memory for the whole scan.
+    wifi_scan_config_t cfg = {
+        .channel = monitor_channel,
+        .bssid = monitor_bssid,
+        .scan_time = { .active = { .min = MONITOR_PASS_MIN_MS,
+                                   .max = MONITOR_PASS_MAX_MS } },
+    };
+
+    int rssi = 0;
+    bool found = false;
+    esp_err_t err = esp_wifi_scan_start(&cfg, true);
+    if (err == ESP_OK) {
+        // Small stack buffer: we only need the target's record. Fetching
+        // fewer records than the driver found does NOT free its list, so
+        // clear it explicitly below to avoid leaking on busy channels.
+        wifi_ap_record_t recs[4];
+        uint16_t n = sizeof(recs) / sizeof(recs[0]);
+        err = esp_wifi_scan_get_ap_records(&n, recs);
+        if (err == ESP_OK) {
+            for (int i = 0; i < (int)n; i++) {
+                if (memcmp(recs[i].bssid, monitor_bssid, sizeof(monitor_bssid)) == 0) {
+                    rssi = recs[i].rssi;
+                    found = true;
+                    break;
+                }
+            }
+            esp_wifi_clear_ap_list();
+        }
+    }
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "monitor scan failed: %s", esp_err_to_name(err));
+        esp_wifi_clear_ap_list();
+    }
+    post_rssi_sample(rssi, found);
+}
+
+// Repeated monitor passes until wifi_scanner_stop_monitor() clears
+// monitor_run. The pass itself takes ~150 ms, so the delay is shortened to
+// hit the target period. A stop issued before the first pass simply makes
+// the loop fall straight through.
+static void monitor_loop(void) {
+    while (monitor_run) {
+        int64_t start_us = esp_timer_get_time();
+        monitor_pass();
+        if (!monitor_run) {
+            break;
+        }
+        int64_t elapsed_ms = (esp_timer_get_time() - start_us) / 1000;
+        int32_t delay_ms = MONITOR_PERIOD_MS - (int32_t)elapsed_ms;
+        if (delay_ms > 0) {
+            vTaskDelay(pdMS_TO_TICKS(delay_ms));
+        }
+    }
+    scan_busy = false;
+}
+
 // Runs the blocking scan off the UI loop so buttons stay responsive.
 static void scan_task(void *arg) {
     (void)arg;
     for (;;) {
         if (xSemaphoreTake(scan_request, portMAX_DELAY) != pdTRUE) {
+            continue;
+        }
+
+        if (monitor_pending) {
+            monitor_pending = false;
+            monitor_loop();
             continue;
         }
 
@@ -258,6 +343,25 @@ bool wifi_scanner_start_scan(void) {
     scan_busy = true;
     xSemaphoreGive(scan_request);
     return true;
+}
+
+bool wifi_scanner_start_monitor(const wifi_ap_record_t *ap) {
+    if (ap == NULL || scan_request == NULL || scan_task_handle == NULL || scan_busy) {
+        return false;
+    }
+    memcpy(monitor_bssid, ap->bssid, sizeof(monitor_bssid));
+    monitor_channel = ap->primary;
+    monitor_run = true;
+    monitor_pending = true;
+    scan_busy = true;
+    xSemaphoreGive(scan_request);
+    return true;
+}
+
+void wifi_scanner_stop_monitor(void) {
+    monitor_run = false;
+    // If the task has not picked up the start request yet, monitor_loop()
+    // will see monitor_run == false and exit immediately.
 }
 
 int wifi_scanner_count(void) {

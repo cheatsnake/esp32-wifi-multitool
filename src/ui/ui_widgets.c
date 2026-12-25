@@ -33,3 +33,33 @@ void ui_draw_rssi_bars(int rssi, int x, int y) {
         }
     }
 }
+
+void ui_draw_pixel(int x, int y) {
+    display_fill_rect(x, y, 1, 1);
+}
+
+// Bresenham line into the framebuffer. Only used for short chart segments,
+// so the per-pixel fill_rect cost is irrelevant.
+void ui_draw_line(int x0, int y0, int x1, int y1) {
+    int dx = x1 > x0 ? x1 - x0 : x0 - x1;
+    int dy = y1 > y0 ? y1 - y0 : y0 - y1;
+    int sx = x0 < x1 ? 1 : -1;
+    int sy = y0 < y1 ? 1 : -1;
+    int err = dx - dy;
+
+    for (;;) {
+        ui_draw_pixel(x0, y0);
+        if (x0 == x1 && y0 == y1) {
+            break;
+        }
+        int e2 = err * 2;
+        if (e2 > -dy) {
+            err -= dy;
+            x0 += sx;
+        }
+        if (e2 < dx) {
+            err += dx;
+            y0 += sy;
+        }
+    }
+}

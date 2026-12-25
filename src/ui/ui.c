@@ -9,6 +9,7 @@
 #include "ui_detail.h"
 #include "ui_internal.h"
 #include "ui_reboot.h"
+#include "ui_rssi_graph.h"
 #include "ui_settings.h"
 #include "ui_sysinfo.h"
 #include "ui_wifi_bands.h"
@@ -65,6 +66,9 @@ static void redraw_state(app_state_t s) {
         break;
     case APP_STATE_SETTINGS:
         ui_settings_redraw();
+        break;
+    case APP_STATE_RSSI_GRAPH:
+        ui_rssi_graph_redraw();
         break;
     case APP_STATE_DETAIL:
     default:
@@ -174,6 +178,8 @@ static app_state_t dispatch_button(app_state_t s, int button_id) {
         return ui_reboot_handle_button(button_id);
     case APP_STATE_SETTINGS:
         return ui_settings_handle_button(button_id);
+    case APP_STATE_RSSI_GRAPH:
+        return ui_rssi_graph_handle_button(button_id);
     case APP_STATE_DETAIL:
         return ui_detail_handle_button(button_id);
     case APP_STATE_SCANNING:
@@ -210,6 +216,15 @@ void ui_handle_event(const event_t *ev) {
     case EVENT_WIFI_SCAN_DONE:
         screen_blanked = false;
         handle_scan_done(ev->data.scan.ap_count);
+        break;
+    case EVENT_WIFI_RSSI_SAMPLE:
+        // Recorded whichever screen is active; the graph keeps filling even
+        // while the AP detail page is shown.
+        ui_rssi_graph_add_sample(ev->data.rssi_sample.rssi,
+                                 ev->data.rssi_sample.found);
+        if (state == APP_STATE_RSSI_GRAPH) {
+            ui_rssi_graph_redraw();
+        }
         break;
     case EVENT_BUTTON_PRESSED:
         if (screen_blanked) {

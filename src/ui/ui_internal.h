@@ -18,6 +18,7 @@ typedef enum {
     APP_STATE_REBOOT,  // reboot confirmation prompt
     APP_STATE_SETTINGS, // persistent settings menu
     APP_STATE_DETAIL,  // missing details, also reused for one-off messages
+    APP_STATE_RSSI_GRAPH, // live signal history of one selected AP
 } app_state_t;
 
 // What to show once the running scan completes.

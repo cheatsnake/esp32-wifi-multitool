@@ -25,6 +25,16 @@ void wifi_scanner_apply_region(void);
 // already in progress. Completion is posted as EVENT_WIFI_SCAN_DONE.
 bool wifi_scanner_start_scan(void);
 
+// Repeatedly scan only `ap`'s channel, filtered by its BSSID (a fast
+// ~150 ms pass), posting one EVENT_WIFI_RSSI_SAMPLE per pass (~1 s apart).
+// Non-blocking; returns false if a scan or monitor is already running.
+// Stopped via wifi_scanner_stop_monitor(); both modes share `scan_busy`.
+bool wifi_scanner_start_monitor(const wifi_ap_record_t *ap);
+
+// Stop the monitor loop. The in-flight scan pass still finishes (~150 ms).
+// No-op if no monitor is running.
+void wifi_scanner_stop_monitor(void);
+
 // Number of APs stored by the last completed scan (0 before the first scan or
 // if the scan failed).
 int wifi_scanner_count(void);

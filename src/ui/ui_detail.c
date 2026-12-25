@@ -100,6 +100,10 @@ app_state_t ui_detail_handle_button(int button_id) {
             draw_detail();
         }
         break;
+    case BUTTON_ID_3:
+        // On the AP info page reached from the signal graph this spins back
+        // to the graph; on other detail pages it is a second way out.
+        return detail_return_state;
     case BUTTON_ID_4:
         return detail_return_state;
     default:

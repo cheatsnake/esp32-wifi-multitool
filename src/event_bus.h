@@ -11,6 +11,7 @@ typedef enum {
     EVENT_BUTTON_PRESSED,
     EVENT_BUTTON_RELEASED,
     EVENT_WIFI_SCAN_DONE,
+    EVENT_WIFI_RSSI_SAMPLE, // one sample from the single-AP monitor
 } event_type_t;
 
 // An event: a type plus a small payload. The union keeps it compact and
@@ -25,6 +26,10 @@ typedef struct {
         struct {
             int ap_count; // APs found by the scan; 0 = none, <0 = scan failed
         } scan;
+        struct {
+            int rssi;     // RSSI in dBm; only valid when `found` is true
+            bool found;   // false: the monitored AP did not show up this pass
+        } rssi_sample;
     } data;
 } event_t;
 

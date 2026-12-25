@@ -6,6 +6,7 @@
 #include "esp_log.h"
 #include "menu.h"
 #include "ui_detail.h"
+#include "ui_rssi_graph.h"
 #include "ui_widgets.h"
 #include "wifi_scanner.h"
 
@@ -77,6 +78,10 @@ app_state_t ui_wifi_scanner_handle_button(int button_id) {
             if (ui_begin_scan(SCAN_TARGET_RESULTS)) {
                 return APP_STATE_SCANNING;
             }
+        } else if (ui_rssi_graph_show(selected - 1)) {
+            // Selecting an AP opens the live signal graph; BTN3 on the
+            // graph spins to this detail page.
+            return APP_STATE_RSSI_GRAPH;
         } else if (show_ap_detail(selected - 1)) {
             return APP_STATE_DETAIL;
         }
