@@ -37,6 +37,8 @@ static button_t buttons[] = {
     { BTN3, "BTN3", false },
     { BTN4, "BTN4", false },
 };
+_Static_assert(sizeof(buttons) / sizeof(buttons[0]) == BUTTON_ID_4 + 1,
+               "buttons table must match button_id_t");
 #define BTN_COUNT (sizeof(buttons) / sizeof(buttons[0]))
 
 // ISR: the only job is to report "some button had an edge" into the queue.
@@ -69,7 +71,10 @@ static void button_task(void *arg) {
 
             event_t out = {
                 .type = pressed ? EVENT_BUTTON_PRESSED : EVENT_BUTTON_RELEASED,
-                .data.button = { .button_id = ev.button_id },
+                .data.button = {
+                    .button_id = ev.button_id,
+                    .name = b->label,
+                },
             };
             event_bus_post(&out);
         }

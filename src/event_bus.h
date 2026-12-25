@@ -18,7 +18,8 @@ typedef struct {
     event_type_t type;
     union {
         struct {
-            int button_id; // 0-based index of the button
+            int button_id;    // 0-based index of the button
+            const char *name; // human-readable name, e.g. "BTN1"
         } button;
     } data;
 } event_t;
@@ -29,6 +30,10 @@ void event_bus_init(void);
 // Post an event from a task (not from an ISR). Non-blocking.
 // Returns false if the queue is full (event dropped).
 bool event_bus_post(const event_t *ev);
+
+// Post an event from an ISR (ISR-safe, non-blocking). Callers must be
+// IRAM-safe too, so this function is IRAM_ATTR.
+bool event_bus_post_from_isr(const event_t *ev);
 
 // Wait for an event (consumer side). timeout_ms: 0 = do not wait,
 // EVENT_WAIT_FOREVER = block until an event arrives.

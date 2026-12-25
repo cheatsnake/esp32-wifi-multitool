@@ -7,7 +7,7 @@
 
 static ssd1306_handle_t display_inst;
 
-void display_init() {
+void display_init(void) {
     // I2C master bus on the OLED pins
     i2c_master_bus_config_t bus_cfg = {
         .i2c_port = I2C_NUM_0,

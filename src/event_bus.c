@@ -1,5 +1,6 @@
 #include "event_bus.h"
 
+#include "esp_attr.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -29,6 +30,17 @@ bool event_bus_post(const event_t *ev) {
         return false;
     }
     return true;
+}
+
+bool IRAM_ATTR event_bus_post_from_isr(const event_t *ev) {
+    if (bus == NULL) {
+        return false;
+    }
+    BaseType_t woken = pdFALSE;
+    bool ok = xQueueSendFromISR(bus, ev, &woken) == pdTRUE;
+    // Let the scheduler switch to the consumer right after the ISR exits.
+    portYIELD_FROM_ISR(woken);
+    return ok;
 }
 
 bool event_bus_wait(event_t *ev, uint32_t timeout_ms) {
